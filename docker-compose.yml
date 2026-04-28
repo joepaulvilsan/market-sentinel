@@ -1,0 +1,20 @@
+
+services:
+  # The "Receptionist" service
+  gateway:
+    build: ./gateway
+    ports:
+      - "8000:8000"  # Opens the door so you can access it from your browser
+    depends_on:
+      - news-service
+      - ai-service
+
+  # The "Clerk" service
+  news-service:
+    build: ./news-service
+    # No ports exposed to the outside; only the Gateway can talk to it!
+
+  # The "Expert" service
+  ai-service:
+    build: ./ai-service
+    # We keep this private inside the network for security
