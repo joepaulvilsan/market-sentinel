@@ -1,20 +1,36 @@
-
 services:
-  # The "Receptionist" service
-  gateway:
-    build: ./gateway
-    ports:
-      - "8000:8000"  # Opens the door so you can access it from your browser
-    depends_on:
-      - news-service
-      - ai-service
+  db:
+    image: postgres:17
+    # We DON'T use "ports:" here to avoid conflict with your local Mac Postgres.
+    # The Gateway can still talk to it internally on 5432.
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
 
-  # The "Clerk" service
+  gateway:
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      # Note: We use 'db' (the service name) and '5432' (the internal port)
+      - DATABASE_URL=postgresql://${DB_USER}:${DB_PASSWORD}@db:5432/${DB_NAME}
+    depends_on:
+      - db
+
   news-service:
     build: ./news-service
-    # No ports exposed to the outside; only the Gateway can talk to it!
+    depends_on:
+      - db
 
-  # The "Expert" service
   ai-service:
     build: ./ai-service
-    # We keep this private inside the network for security
+    depends_on:
+      - db
+
+volumes:
+  postgres_data:
